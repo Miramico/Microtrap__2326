@@ -1,0 +1,24 @@
+import {useMemo} from 'react';
+import {Canvas} from '@react-three/fiber';
+import * as T from 'three';
+import {useSim} from '@/store/simulation';
+import {FXProvider, QUALITY, Label, Highlight, stateColor, type FX, type SceneOptions} from './shared';
+import {Environment,Effects} from './Environment';
+import {Hoses} from './Hoses';
+import {Housing} from './Housing';
+import {MeshFilter} from './MeshFilter';
+import {BrushMotor} from './BrushMotor';
+import {Chamber} from './Chamber';
+import {Sensors} from './Sensors';
+import {Electronics} from './Electronics';
+import {Water} from './Water';
+import {Dynamics} from './Dynamics';
+import {CameraRig} from './CameraRig';
+import {Exploded} from './Engineering';
+import {PARTS,ANCHORS,type PartId} from './deviceInfo';
+export type {SceneOptions} from './shared';
+export {PARTS};
+export default function DeviceScene(o:SceneOptions){const s=useSim();const q=QUALITY[o.quality];const fx=useMemo<FX>(()=>({flowK:0,level:0,load:0,collection:0,brush:0,turb:0,pressure:0,full:0,offline:false,exploded:false,timeScale:1,waterColor:new T.Color('#70cde8'),reading:s.reading}),[]);fx.exploded=o.exploded;fx.timeScale=o.timeScale;
+ const r=s.reading;const sc=stateColor(r.state);const vals:Partial<Record<PartId,string>>={flow:`${r.flow.toFixed(1)} L/min`,mesh:`${r.filterLoad.toFixed(0)}%`,pressure:`${r.pressure.toFixed(1)} kPa`,chamber:`${r.collectionLevel.toFixed(0)}%`,motor:r.brushActive?'RUNNING':'IDLE',electronics:r.state,turbidity:`${r.turbidity.toFixed(0)} NTU`};const labels=(['flow','mesh','pressure','support','chamber','motor','electronics','turbidity','outlet'] as PartId[]).map(id=>({id,pos:ANCHORS[id]!,value:vals[id]}));
+ return <Canvas shadows dpr={q.dpr} camera={{position:[5,5.2,13.8],fov:48,near:.1,far:80}} gl={{antialias:true}} onPointerMissed={(e)=>{if(e.type==='click')o.onDeselect?.();}} onCreated={({gl})=>{gl.localClippingEnabled=true;}}><FXProvider value={fx}><Dynamics/><Environment q={q}/><Hoses o={o} q={q}/><Housing o={o} q={q}/><Exploded offset={[0,0,2.4]}><MeshFilter o={o} q={q}/></Exploded><Exploded offset={[0,2.4,0]}><BrushMotor o={o} q={q}/></Exploded><Exploded offset={[0,-1.1,0]}><Chamber o={o} q={q}/></Exploded><Sensors o={o}/><Exploded offset={[0,1.4,0]}><Electronics o={o}/></Exploded><Water q={q}/>{labels.map(l=><Label key={l.id} position={l.pos} title={PARTS[l.id].name} value={l.value} color={sc} mode={o.labels} onClick={()=>o.onSelect(l.id)} active={o.selected===l.id}/>)}<Highlight position={o.selected?(ANCHORS[o.selected]??null):null}/><CameraRig goal={o.camGoal} autoRotate={o.autoRotate}/><Effects q={q}/></FXProvider></Canvas>;
+}

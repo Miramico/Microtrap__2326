@@ -1,0 +1,9 @@
+import { useMemo, useRef, useEffect } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as T from 'three';
+import { Part, useFX, type SceneOptions, type QualityParams } from './shared';
+import { Box, Cyl, MAT } from './Engineering';
+export function BrushMotor({o,q}:{o:SceneOptions;q:QualityParams}) {const fx=useFX();const rotor=useRef<T.Group>(null);const can=useRef<T.Group>(null);const glow=useRef<T.MeshStandardMaterial>(null);const bristles=useRef<T.InstancedMesh>(null);
+ useEffect(()=>{const m=bristles.current;if(!m)return;const d=new T.Object3D();for(let i=0;i<q.bristles;i++){const a=i*2.399;d.position.set(Math.cos(a)*.84,1.42+(i%40)*.058,Math.sin(a)*.84);d.rotation.set(0,-a,Math.PI/2);d.updateMatrix();m.setMatrixAt(i,d.matrix);}m.instanceMatrix.needsUpdate=true;},[q.bristles]);
+ useFrame((s,raw)=>{const dt=Math.min(raw,.05);if(rotor.current)rotor.current.rotation.y+=dt*fx.timeScale*fx.brush*5;if(can.current)can.current.position.x=Math.sin(s.clock.elapsedTime*80)*.006*fx.brush;if(glow.current)glow.current.emissiveIntensity=fx.brush*1.4;});
+ return <Part id="motor" onSelect={o.onSelect}><group ref={can}><Cyl pos={[0,4.5,0]} r={.34} h={.5} color={MAT.dark}/><Cyl pos={[0,4.88,0]} r={.25} h={.32} color={MAT.metal}/><mesh position={[0,5.08,0]}><cylinderGeometry args={[.18,.18,.06,20]}/><meshStandardMaterial ref={glow} color={MAT.amber} emissive={MAT.amber} emissiveIntensity={0}/></mesh></group><Box pos={[.5,4.25,0]} size={[1.25,.08,.38]} metal={.7}/><Cyl pos={[0,3.95,0]} r={.035} h={.55}/><group ref={rotor}><Cyl pos={[0,3.85,0]} r={.62} h={.06} color={MAT.metal}/>{[0,1,2].map(i=><Cyl key={i} pos={[Math.cos(i*2.09)*.84,2.6,Math.sin(i*2.09)*.84]} r={.018} h={2.35}/>)}<instancedMesh ref={bristles} args={[undefined,undefined,q.bristles]}><cylinderGeometry args={[.004,.004,.13,3]}/><meshStandardMaterial color="#e8dfc8" roughness={.9}/></instancedMesh></group></Part>;}

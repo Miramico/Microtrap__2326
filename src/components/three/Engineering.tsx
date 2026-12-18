@@ -1,0 +1,15 @@
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { RoundedBox } from '@react-three/drei';
+import * as T from 'three';
+import { damp, useFX } from './shared';
+export const MAT = { pvc:'#e9eff0', metal:'#a7b5bf', dark:'#263a43', rubber:'#25343a', teal:'#14877e', brass:'#c5a254', water:'#70cde8', fibre:'#87999b', blue:'#239bd2', amber:'#eeb34f', pcb:'#155a3e' };
+export function Box({pos=[0,0,0],size,color=MAT.pvc,metal=0,children}:{pos?:[number,number,number];size:[number,number,number];color?:string;metal?:number;children?:ReactNode}) { return <RoundedBox position={pos} args={size} radius={Math.min(...size)*.16} smoothness={2} castShadow><meshStandardMaterial color={color} metalness={metal} roughness={metal ? .28 : .48}/>{children}</RoundedBox>; }
+export function Cyl({pos=[0,0,0],r,h,color=MAT.metal,metal=.65,rot=[0,0,0],seg=24}:{pos?:[number,number,number];r:number;h:number;color?:string;metal?:number;rot?:[number,number,number];seg?:number}) {return <mesh position={pos} rotation={rot} castShadow><cylinderGeometry args={[r,r,h,seg]}/><meshStandardMaterial color={color} metalness={metal} roughness={.32}/></mesh>;}
+export function Rings({r,t=.035,ys,color=MAT.metal,x=0,z=0}:{r:number;t?:number;ys:number[];color?:string;x?:number;z?:number}) {
+ const ref=useRef<T.InstancedMesh>(null); useEffect(()=>{const m=ref.current;if(!m)return; const d=new T.Object3D();ys.forEach((y,i)=>{d.position.set(x,y,z);d.rotation.x=Math.PI/2;d.updateMatrix();m.setMatrixAt(i,d.matrix);});m.instanceMatrix.needsUpdate=true;},[ys,x,z]);
+ return <instancedMesh ref={ref} args={[undefined,undefined,ys.length]}><torusGeometry args={[r,t,6,40]}/><meshStandardMaterial color={color} metalness={.65} roughness={.3}/></instancedMesh>;
+}
+export function Fasteners({positions,r=.065,h=.065}:{positions:[number,number,number][];r?:number;h?:number}) {const ref=useRef<T.InstancedMesh>(null);useEffect(()=>{const m=ref.current;if(!m)return;const d=new T.Object3D();positions.forEach((p,i)=>{d.position.set(...p);d.updateMatrix();m.setMatrixAt(i,d.matrix);});m.instanceMatrix.needsUpdate=true;},[positions]);return <instancedMesh ref={ref} args={[undefined,undefined,positions.length]} castShadow><cylinderGeometry args={[r,r,h,6]}/><meshStandardMaterial color={MAT.metal} metalness={.85} roughness={.27}/></instancedMesh>;}
+export function Cable({points,r=.024,color=MAT.dark}:{points:[number,number,number][];r?:number;color?:string}) {const curve=useMemo(()=>new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),[points]);return <mesh><tubeGeometry args={[curve,32,r,6,false]}/><meshStandardMaterial color={color} roughness={.7}/></mesh>;}
+export function Exploded({offset,children}:{offset:[number,number,number];children:ReactNode}) {const ref=useRef<T.Group>(null);const fx=useFX();useFrame((_,raw)=>{if(!ref.current)return;const dt=Math.min(raw,.05);offset.forEach((v,i)=>{const axis=(['x','y','z'] as const)[i];if(axis && ref.current) ref.current.position[axis]=damp(ref.current.position[axis],fx.exploded?v:0,5,dt);});});return <group ref={ref}>{children}</group>;}

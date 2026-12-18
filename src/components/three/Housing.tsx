@@ -1,0 +1,9 @@
+import { useMemo } from 'react';
+import * as T from 'three';
+import { Part, useCanvasTexture, makePlate, type SceneOptions, type QualityParams } from './shared';
+import { Rings, Cyl, Box, Fasteners, MAT } from './Engineering';
+export function Housing({o,q}:{o:SceneOptions;q:QualityParams}) {
+ const plate=useCanvasTexture(makePlate); const clips=useMemo(()=>[new T.Plane(new T.Vector3(0,0,-1),.08)],[]);
+ const rods=useMemo(()=>[0,1,2,3].map(i=>[Math.cos(i*Math.PI/2+.78)*1.2,2.5,Math.sin(i*Math.PI/2+.78)*1.2] as [number,number,number]),[]);
+ return <Part id="housing" onSelect={o.onSelect}><mesh position={[0,2.5,0]}><cylinderGeometry args={[1.17,1.17,2.85,q.seg,1,true]}/><meshPhysicalMaterial color="#d5f3f6" transmission={q.transmission && !o.xray ? .78 : 0} thickness={.07} ior={1.49} roughness={.08} transparent opacity={o.xray?.075:q.transmission?.36:.18} side={T.DoubleSide} depthWrite={false} clippingPlanes={o.cutaway?clips:[]} /></mesh><Rings r={1.17} t={.035} ys={[1.08,1.13,3.88,3.94]} color={MAT.rubber}/>{[1,4].map(y=><Cyl key={y} pos={[0,y,0]} r={1.26} h={.18} color={MAT.pvc} metal={.05} seg={q.seg}/>)}<Rings r={1.25} t={.025} ys={[.92,.96,1.04,3.96,4,4.08]} color={MAT.metal}/>{rods.map((p,i)=><Cyl key={i} pos={p} r={.036} h={3.2}/>)}<Fasteners positions={rods.flatMap(p=>[[p[0],.9,p[2]],[p[0],4.12,p[2]]] as [number,number,number][])} r={.085}/><Cyl pos={[-1.26,3.6,.7]} r={.2} h={.6} rot={[0,0,Math.PI/2]} color={MAT.pvc}/><Cyl pos={[1.25,1.3,0]} r={.2} h={.55} rot={[0,0,Math.PI/2]} color={MAT.pvc}/><Box pos={[0,3.91,1.27]} size={[1.2,.28,.05]} color={MAT.dark}/><mesh position={[0,3.91,1.3]}><planeGeometry args={[1.18,.27]}/><meshStandardMaterial map={plate} roughness={.4}/></mesh><mesh position={[-1.05,3.5,1]} rotation-z={-Math.PI/2}><coneGeometry args={[.06,.18,3]}/><meshStandardMaterial color={MAT.teal}/></mesh></Part>;
+}
